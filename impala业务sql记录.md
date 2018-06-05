@@ -68,14 +68,24 @@ on bb.uid = cc.user_id) bbb on aaa.phone_number=bbb.uid
 师傅手机号|徒弟手机号 
 说明：有效徒弟判断标准：时间范围内的新增徒弟，登录天数累计≥3天且登录当天通过认真阅读资讯或观看视频获得30狐币，即为有效徒弟； 
 
+
 #用户指定时间内每日阅读或观看视频获取30及以上狐币的天数
+
 select uid,count(distinct(dt)) count from (select dt,uid,(sum(if(type='6',coin,0)) + sum(if(type='7',coin,0))) video_coin from bd_wh.sq_fact_integration_daily where dt>=20180525 and dt <=20180530  group by dt,uid) a where a.video_coin >=30 group by uid;
+
 #师傅号 | 徒弟号
+
 select a.mobile master_phone, b.user_id apprentice_phone from (select id,mobile from bd_wh.sq_dim_user where mobile in ('15555572949','15940920871','18911208598','18610140160')) a left join (select user_id,parent_id from bd_wh.sq_fact_master_and_apprentice_daily where dt=20180530) b on a.id=b.parent_id order by a.mobile;
+
 #师傅号|有效徒弟号
+
 select master_phone,apprentice_phone from (select aa.master_phone master_phone, aa.apprentice_phone apprentice_phone,bb.count count from (select a.mobile master_phone, b.user_id apprentice_phone from (select id,mobile from bd_wh.sq_dim_user where mobile in ('17692180705','18833278740','13177782386','18146782373','15633149795','15003334413') ) a left join (select user_id,parent_id from bd_wh.sq_fact_master_and_apprentice_daily where dt=20180531) b on a.id=b.parent_id) aa left join (select uid,count(distinct(dt)) count from (select dt,uid,(sum(if(type='6',coin,0)) + sum(if(type='7',coin,0))) video_coin from bd_wh.sq_fact_integration_daily where dt>=20180525 and dt <=20180531  group by dt,uid) a where a.video_coin >=30 group by uid ) bb on aa.apprentice_phone=bb.uid) cc where  count is not null and count>=3 order by cc.master_phone;
+
 #师傅号 | 徒弟数 | 有效徒弟数
+
 select aa.master_phone,count(1),sum(if(bb.count>=3,1,0)) valid_counts from (select a.mobile master_phone, b.user_id apprentice_phone from (select id,mobile from bd_wh.sq_dim_user where mobile in ('15555572949','15940920871','18911208598','18610140160') ) a left join (select user_id,parent_id from bd_wh.sq_fact_master_and_apprentice_daily where dt=20180530) b on a.id=b.parent_id) aa left join (select uid,count(distinct(dt)) count from (select dt,uid,(sum(if(type='6',coin,0)) + sum(if(type='7',coin,0))) video_coin from bd_wh.sq_fact_integration_daily where dt>=20180525 and dt <=20180530  group by dt,uid) a where a.video_coin >=30 group by uid) bb on aa.apprentice_phone=bb.uid group by aa.master_phone;
+
 #师傅号 | 徒弟数 | 有效徒弟数 | 徒孙数 | 有效徒孙数
+
 select aaaa.master_phone,sum(if(aaaa.apprentice_phone is not null,1,0)),sum(if(aaaa.valid_apprentice_date>=3,1,0)),sum(if(aaaa.apprentice_phone_slave is not null,1,0)),sum(if(aaaa.valid_apprentice_slave_date>=3,1,0)) from (select aaa.master_phone master_phone,aaa.apprentice_phone apprentice_phone,aaa.count valid_apprentice_date,bbb.apprentice_phone_slave apprentice_phone_slave,bbb.count valid_apprentice_slave_date from (select aa.master_phone master_phone ,aa.apprentice_phone apprentice_phone ,bb.count count from (select a.mobile master_phone, b.user_id apprentice_phone from (select id,mobile from bd_wh.sq_dim_user t1 where t1.mobile in ('15555572949','15940920871','18911208598','18610140160') ) a left join (select user_id,parent_id from bd_wh.sq_fact_master_and_apprentice_daily where dt=20180530) b on a.id=b.parent_id) aa left join (select uid,count(distinct(dt)) count from (select dt,uid,(sum(if(type='6',coin,0)) + sum(if(type='7',coin,0))) video_coin from bd_wh.sq_fact_integration_daily where dt>=20180525 and dt <=20180530  group by dt,uid) a where a.video_coin >=30 group by uid) bb on aa.apprentice_phone=bb.uid) aaa left join (select ccc.master_phone_slave master_phone_slave, ccc.apprentice_phone_slave apprentice_phone_slave ,ddd.count count from (select cc.mobile master_phone_slave, dd.user_id apprentice_phone_slave from (select id,mobile from bd_wh.sq_dim_user t2 where t2.mobile in (select b.user_id apprentice_phone from (select id,mobile from bd_wh.sq_dim_user t3 where t3.mobile in ('15555572949','15940920871','18911208598','18610140160')) a left join (select user_id,parent_id from bd_wh.sq_fact_master_and_apprentice_daily where dt=20180530) b on a.id=b.parent_id)) cc left join (select user_id,parent_id from bd_wh.sq_fact_master_and_apprentice_daily where dt=20180530) dd on cc.id=dd.parent_id) ccc left join (select uid,count(distinct(dt)) count from (select dt,uid,(sum(if(type='6',coin,0)) + sum(if(type='7',coin,0))) video_coin from bd_wh.sq_fact_integration_daily where dt>=20180525 and dt <=20180530  group by dt,uid) a where a.video_coin >=30 group by uid) ddd on ccc.apprentice_phone_slave=ddd.uid) bbb on aaa.apprentice_phone=bbb.master_phone_slave) aaaa group by aaaa.master_phone;
 
